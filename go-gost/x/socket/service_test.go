@@ -161,11 +161,18 @@ func TestConnLimit(t *testing.T) {
 	}
 	defer ln.Close()
 	go func() {
+		var conns []net.Conn // 要留着引用，否则 Go 回收内存时会把连接关掉，名额就空出来了
+		defer func() {
+			for _, c := range conns {
+				c.Close()
+			}
+		}()
 		for {
 			c, err := ln.Accept()
 			if err != nil {
 				return
 			}
+			conns = append(conns, c)
 			hits <- struct{}{}
 			c.Write([]byte("A"))
 		}
