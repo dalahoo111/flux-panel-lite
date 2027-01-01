@@ -8,6 +8,7 @@ import { toast } from 'react-hot-toast';
 
 import { Logo } from '@/components/icons';
 import { updatePassword } from '@/api';
+import { usernameLock } from '@/utils/auth';
 import { safeLogout } from '@/utils/logout';
 import { siteConfig } from '@/config/site';
 
@@ -40,7 +41,7 @@ export default function AdminLayout({
   const [isAdmin, setIsAdmin] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordForm, setPasswordForm] = useState<PasswordForm>({
-    newUsername: '',
+    newUsername: usernameLock().name,
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
@@ -181,7 +182,7 @@ export default function AdminLayout({
       toast.error('请输入新用户名');
       return false;
     }
-    if (passwordForm.newUsername.length < 3) {
+    if (!usernameLock().name && passwordForm.newUsername.length < 3) {
       toast.error('用户名长度至少3位');
       return false;
     }
@@ -229,7 +230,7 @@ export default function AdminLayout({
   // 重置密码表单
   const resetPasswordForm = () => {
     setPasswordForm({
-      newUsername: '',
+      newUsername: usernameLock().name,
       currentPassword: '',
       newPassword: '',
       confirmPassword: ''
@@ -409,7 +410,7 @@ export default function AdminLayout({
               <ModalBody>
                                  <div className="space-y-4">
                    <Input
-                     label="新用户名"
+                     {...usernameLock().props}
                      placeholder="请输入新用户名（至少3位）"
                      value={passwordForm.newUsername}
                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPasswordForm(prev => ({ ...prev, newUsername: e.target.value }))}

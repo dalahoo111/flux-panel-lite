@@ -66,9 +66,9 @@ func (s *Stats) Get(kind stats.Kind) uint64 {
 	return 0
 }
 
-func (s *Stats) ResetTraffic(reportedInputBytes, reportedOutputBytes uint64) {
-	s.inputBytes.Store(reportedInputBytes)
-	s.outputBytes.Store(reportedOutputBytes)
+// TakeTraffic 取走累计流量并清零。用原子交换，取的同时新增的字节不会丢。
+func (s *Stats) TakeTraffic() (in, out uint64) {
+	return s.inputBytes.Swap(0), s.outputBytes.Swap(0)
 }
 
 func (s *Stats) Reset() {

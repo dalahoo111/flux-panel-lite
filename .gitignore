@@ -1,0 +1,11 @@
+/bin/
+/data/
+/backend/web/*
+!/backend/web/.gitkeep
+node_modules/
+dist/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+.env

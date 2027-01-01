@@ -1,0 +1,495 @@
+/* ==========================================================================
+   外观层。上游 Tailwind v4 / HeroUI 的样式全部在 @layer 内，本文件不分层，
+   所以同等甚至更低特异性就能覆盖，几乎不需要 !important。要在 globals.css 之后引入。
+   不要碰 #fn-notice-bar（公告条，样式在 notice.js 里）和 #root > div 的 margin-top。
+   ========================================================================== */
+
+/* ---------- 1. Design tokens ---------- */
+:root {
+  /* 品牌：Indigo */
+  --ft-primary: #4f46e5;
+  --ft-primary-hover: #4338ca;
+  --ft-primary-soft: #eef2ff;
+  --ft-primary-ring: rgba(79, 70, 229, .18);
+
+  /* 中性：Slate */
+  --ft-bg: #f5f7fb;
+  --ft-surface: #ffffff;
+  --ft-surface-2: #f8fafc;
+  --ft-border: #e5e8ef;
+  --ft-border-strong: #d5dae4;
+  --ft-text: #0f172a;
+  --ft-text-2: #334155;
+  --ft-muted: #64748b;
+  --ft-subtle: #94a3b8;
+
+  /* 圆角 */
+  --ft-r-xs: 6px;
+  --ft-r-sm: 8px;
+  --ft-r-md: 10px;
+  --ft-r-lg: 14px;
+
+  /* 阴影 */
+  --ft-shadow-xs: 0 1px 2px rgba(15, 23, 42, .04);
+  --ft-shadow-sm: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .05);
+  --ft-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, .08), 0 2px 4px -2px rgba(15, 23, 42, .05);
+  --ft-shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, .22), 0 0 0 1px rgba(15, 23, 42, .04);
+
+  /* 字体（仅系统字体） */
+  /* 注意：不要放 WenQuanYi 等无粗体的 CJK 字体，会导致 Linux 下所有粗体失效（第 1 轮踩坑） */
+  --ft-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+             "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC",
+             Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ft-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", "Cascadia Mono", Menlo,
+             Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+
+  --font-sans: var(--ft-font);
+  --default-font-family: var(--ft-font);
+  --font-mono: var(--ft-mono);
+  --default-mono-font-family: var(--ft-mono);
+
+  /* HeroUI 结构 token（亮/暗通用） */
+  --heroui-radius-small: 8px;
+  --heroui-radius-medium: 10px;
+  --heroui-radius-large: 14px;
+  --heroui-border-width-medium: 1px;
+}
+
+/* HeroUI 颜色 token —— 仅亮色模式（避免覆盖 .dark 的变量） */
+html:not(.dark) {
+  --heroui-background: 0 0% 100%;
+  --heroui-foreground: 222.2 47.4% 11.2%;
+  --heroui-divider: 222.2 47.4% 11.2%;
+  --heroui-focus: 243 75% 59%;
+  --heroui-content1: 0 0% 100%;
+  --heroui-content2: 210 40% 96.1%;
+  --heroui-content3: 214.3 31.8% 91.4%;
+  --heroui-content4: 212.7 26.8% 83.9%;
+
+  --heroui-default-50: 210 40% 98%;
+  --heroui-default-100: 210 40% 96.1%;
+  --heroui-default-200: 214.3 31.8% 91.4%;
+  --heroui-default-300: 212.7 26.8% 83.9%;
+  --heroui-default-400: 215 20.2% 65.1%;
+  --heroui-default-500: 215.4 16.3% 46.9%;
+  --heroui-default-600: 215.3 19.3% 34.5%;
+  --heroui-default-700: 215.3 25% 26.7%;
+  --heroui-default-800: 217.2 32.6% 17.5%;
+  --heroui-default-900: 222.2 47.4% 11.2%;
+  --heroui-default: 212.7 26.8% 83.9%;
+
+  --heroui-primary-50: 226 100% 97%;
+  --heroui-primary-100: 226 100% 94%;
+  --heroui-primary-200: 228 96% 89%;
+  --heroui-primary-300: 230 94% 82%;
+  --heroui-primary-400: 234 89% 74%;
+  --heroui-primary-500: 239 84% 67%;
+  --heroui-primary-600: 243 75% 59%;
+  --heroui-primary-700: 245 58% 51%;
+  --heroui-primary-800: 244 55% 41%;
+  --heroui-primary-900: 242 47% 34%;
+  --heroui-primary: 243 75% 59%;
+  --heroui-primary-foreground: 0 0% 100%;
+
+  --heroui-box-shadow-small: var(--ft-shadow-sm);
+  --heroui-box-shadow-medium: var(--ft-shadow-md);
+  --heroui-box-shadow-large: var(--ft-shadow-lg);
+
+  /* Tailwind gray → slate 系，与 HeroUI 中性色统一 */
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e5e8ef;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+}
+
+/* 暗色模式：只统一品牌色，其余保持上游暗色方案 */
+html.dark {
+  --heroui-primary: 239 84% 67%;
+  --heroui-primary-400: 243 75% 59%;
+  --heroui-primary-500: 239 84% 67%;
+  --heroui-primary-600: 234 89% 74%;
+  --heroui-primary-300: 245 58% 51%;
+  --heroui-primary-100: 244 55% 22%;
+  --heroui-focus: 239 84% 67%;
+}
+
+/* ---------- 2. 基础排版 ---------- */
+html, body {
+  font-family: var(--ft-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+html:not(.dark) body { color: var(--ft-text); }
+code, kbd, pre, samp, .font-mono { font-family: var(--ft-mono); }
+
+/* 数字等宽对齐（流量、IP、端口、日期） */
+#root .font-bold, #root .font-semibold, #root .font-medium,
+#root code, #root .text-right, #root .recharts-text { font-variant-numeric: tabular-nums; }
+
+/* 细滚动条 */
+#root * { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, .35) transparent; }
+#root *::-webkit-scrollbar { width: 8px; height: 8px; }
+#root *::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, .32); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+#root *::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, .5); }
+#root *::-webkit-scrollbar-track { background: transparent; }
+
+::selection { background: rgba(79, 70, 229, .18); }
+
+/* ---------- 3. 应用外壳（桌面） ---------- */
+html:not(.dark) #root .flex.h-screen.bg-gray-100,
+html:not(.dark) #root main.bg-gray-100,
+html:not(.dark) #root .min-h-screen.bg-gray-100 { background-color: var(--ft-bg); }
+
+/* 侧边栏 */
+#root aside.w-72 { width: 240px; box-shadow: none; }
+html:not(.dark) #root aside.w-72 { background: var(--ft-surface); border-right-color: var(--ft-border); }
+
+/* 品牌区：与顶栏同高、带分隔线 */
+#root aside.w-72 > div.h-14 { padding: 0 20px; height: 56px; border-bottom: 1px solid var(--ft-border); }
+html.dark #root aside.w-72 > div.h-14 { border-bottom-color: rgba(255, 255, 255, .08); }
+#root aside.w-72 > div.h-14 h1 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+#root aside.w-72 > div.h-14 p { font-size: 11px; color: var(--ft-subtle); line-height: 1.2; margin-top: 1px; }
+
+/* 品牌图标：渐变方块（侧栏 / 移动端顶栏 / 登录页导航） */
+#root aside.w-72 > div.h-14 svg,
+#root header.safe-top > div:first-child > svg,
+#root nav[style*="--navbar-height"] a > svg {
+  box-sizing: content-box;
+  width: 20px; height: 20px; padding: 4px; flex: none;
+  border-radius: 8px; color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #7c3aed 100%);
+  box-shadow: 0 1px 2px rgba(79, 70, 229, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+#root aside.w-72 > div.h-14 > div { gap: 10px; }
+
+/* 导航 */
+#root aside.w-72 nav { padding: 16px 12px; }
+#root aside.w-72 nav::before {
+  content: "导航"; display: block; padding: 0 12px 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--ft-subtle);
+}
+#root aside.w-72 nav ul > li + li { margin-top: 2px; }
+#root aside.w-72 nav button {
+  position: relative; min-height: 40px; padding: 8px 12px; gap: 10px;
+  border-radius: var(--ft-r-sm);
+  transition: background-color .15s ease, color .15s ease;
+}
+#root aside.w-72 nav button svg { width: 18px; height: 18px; }
+#root aside.w-72 nav button span { font-size: 14px; font-weight: 500; }
+html:not(.dark) #root aside.w-72 nav button { color: var(--ft-muted); }
+html:not(.dark) #root aside.w-72 nav button svg { color: var(--ft-subtle); transition: color .15s ease; }
+html:not(.dark) #root aside.w-72 nav button:hover { background: var(--ft-surface-2); color: var(--ft-text); }
+html:not(.dark) #root aside.w-72 nav button:hover svg { color: var(--ft-muted); }
+/* 选中态 */
+html:not(.dark) #root aside.w-72 nav button.bg-primary-100 {
+  background: var(--ft-primary-soft); color: var(--ft-primary-hover);
+}
+html:not(.dark) #root aside.w-72 nav button.bg-primary-100 svg { color: var(--ft-primary); }
+#root aside.w-72 nav button.bg-primary-100 span { font-weight: 600; }
+#root aside.w-72 nav button.bg-primary-100::before {
+  content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--ft-primary);
+}
+#root aside.w-72 > div.mt-auto { border-top: 1px solid var(--ft-border); padding-top: 12px; }
+html.dark #root aside.w-72 > div.mt-auto { border-top-color: rgba(255, 255, 255, .08); }
+
+/* 顶栏（桌面 & 移动） */
+#root header.h-14 { height: 56px; box-shadow: none; }
+html:not(.dark) #root header.h-14 {
+  background: rgba(255, 255, 255, .86);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  backdrop-filter: saturate(180%) blur(10px);
+  border-bottom-color: var(--ft-border);
+}
+@media (min-width: 1024px) { #root header.h-14 { padding-left: 28px; padding-right: 28px; } }
+
+/* 顶栏用户菜单：头像圆点 + 名称 */
+#root header.h-14 button[aria-haspopup="true"] {
+  height: 36px; padding: 0 10px 0 6px; gap: 8px; border-radius: 999px;
+  border: 1px solid var(--ft-border); min-width: 0;
+}
+html:not(.dark) #root header.h-14 button[aria-haspopup="true"] { background: var(--ft-surface); color: var(--ft-text-2); }
+html:not(.dark) #root header.h-14 button[aria-haspopup="true"]:hover { background: var(--ft-surface-2); border-color: var(--ft-border-strong); }
+html.dark #root header.h-14 button[aria-haspopup="true"] { border-color: rgba(255, 255, 255, .12); }
+#root header.h-14 button[aria-haspopup="true"]::before {
+  content: ""; width: 24px; height: 24px; flex: none; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Ccircle cx='12' cy='9' r='3.6'/%3E%3Cpath d='M5.5 19.2c.9-3.2 3.6-5 6.5-5s5.6 1.8 6.5 5' /%3E%3C/svg%3E"),
+    linear-gradient(135deg, #818cf8, #4f46e5);
+  background-size: 18px 18px, cover;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+#root header.h-14 button[aria-haspopup="true"] svg { opacity: .55; margin-left: 0; }
+
+/* 内容区留白 */
+@media (min-width: 1024px) {
+  #root main > div.lg\:px-6 { padding-left: 28px; padding-right: 28px; padding-top: 24px; padding-bottom: 28px; }
+}
+
+/* ---------- 4. 卡片 ---------- */
+#root div.bg-content1.rounded-large {
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-r-lg);
+  box-shadow: var(--ft-shadow-sm);
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+}
+html.dark #root div.bg-content1.rounded-large { border-color: rgba(255, 255, 255, .08); }
+#root div.bg-content1.rounded-large:hover { box-shadow: var(--ft-shadow-md); }
+html:not(.dark) #root div.bg-content1.rounded-large:hover { border-color: var(--ft-border-strong); }
+
+/* 卡片标题层级 */
+#root div.bg-content1 h2.text-lg { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+#root div.bg-content1 h3.font-semibold.text-sm { font-size: 14.5px; font-weight: 650; letter-spacing: -.005em; }
+html:not(.dark) #root div.bg-content1 p.text-xs.text-default-500 { color: var(--ft-subtle); }
+#root div.bg-content1 .border-divider { border-color: var(--ft-border); }
+html.dark #root div.bg-content1 .border-divider { border-color: rgba(255, 255, 255, .08); }
+
+/* 仪表板统计卡 */
+#root .grid.lg\:grid-cols-4 > div.bg-content1 p.text-default-600 { font-size: 13px; font-weight: 500; color: var(--ft-muted); }
+#root .grid.lg\:grid-cols-4 > div.bg-content1 p.font-bold { letter-spacing: -.02em; }
+@media (min-width: 1024px) {
+  #root .grid.lg\:grid-cols-4 > div.bg-content1 > div { padding: 18px 20px; }
+  #root .grid.lg\:grid-cols-4 > div.bg-content1 p.font-bold { font-size: 26px; line-height: 1.25; }
+}
+#root .grid.lg\:grid-cols-4 > div.bg-content1 .rounded-lg.flex-shrink-0 { border-radius: var(--ft-r-md); }
+/* 渐变进度条 → 品牌实色 */
+html:not(.dark) #root .bg-gradient-to-r.from-blue-200 { background: #eef1f6; }
+#root .bg-gradient-to-r.from-blue-500 { background: linear-gradient(90deg, #6366f1, #4f46e5); opacity: 1; }
+
+/* 仪表板 · 转发配置小卡 */
+html:not(.dark) #root .border.border-gray-200.rounded-lg { border-color: var(--ft-border); }
+#root .border.border-gray-200.rounded-lg,
+#root div.bg-white.rounded-lg.p-3 { border-radius: var(--ft-r-md); }
+#root div.bg-white.rounded-lg.p-3:hover { box-shadow: var(--ft-shadow-md); }
+#root code.block.rounded { border-radius: var(--ft-r-xs); }
+#root span.bg-primary-100.rounded-md { border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 600; }
+
+/* ---------- 5. 图表（recharts） ---------- */
+#root .recharts-cartesian-grid-horizontal line { stroke: #e2e8f0; opacity: 1; stroke-dasharray: 0; }
+html.dark #root .recharts-cartesian-grid-horizontal line { stroke: rgba(255, 255, 255, .08); }
+#root .recharts-cartesian-grid-vertical { display: none; }
+#root .recharts-cartesian-axis-line, #root .recharts-cartesian-axis-tick-line { stroke: transparent; }
+#root .recharts-cartesian-axis-tick-value { fill: var(--ft-subtle); font-size: 11.5px; }
+#root .recharts-line-curve { stroke: var(--ft-primary); stroke-width: 2.25px; filter: drop-shadow(0 3px 4px rgba(79, 70, 229, .22)); }
+html.dark #root .recharts-line-curve { stroke: #818cf8; }
+#root .recharts-active-dot circle, #root .recharts-dot { fill: #fff; stroke: var(--ft-primary); }
+#root .recharts-default-tooltip,
+#root .recharts-tooltip-wrapper > div {
+  border-radius: var(--ft-r-sm) !important;
+  border: 1px solid var(--ft-border) !important;
+  box-shadow: var(--ft-shadow-md);
+}
+
+/* ---------- 6. 按钮 ---------- */
+#root button.z-0.group, [data-overlay-container] button.z-0.group, section[role="dialog"] button.z-0.group {
+  font-weight: 500; letter-spacing: .01em;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease, opacity .15s ease;
+}
+/* 主按钮（实色） */
+button.z-0.group.bg-primary {
+  background: var(--ft-primary);
+  box-shadow: 0 1px 2px rgba(79, 70, 229, .3), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+button.z-0.group.bg-primary:hover { background: var(--ft-primary-hover); opacity: 1; }
+
+/* Flat（浅色）按钮：统一为 10% 色调 + 700 文本，悬停加深 */
+html:not(.dark) button.z-0.group.bg-primary\/20 { background: #eef0ff; color: #4338ca; }
+html:not(.dark) button.z-0.group.bg-primary\/20:hover { background: #e0e4ff; opacity: 1; }
+html:not(.dark) button.z-0.group.bg-success\/20 { background: #ecfdf5; color: #047857; }
+html:not(.dark) button.z-0.group.bg-success\/20:hover { background: #d1fae5; opacity: 1; }
+html:not(.dark) button.z-0.group.bg-warning\/20 { background: #fff7ed; color: #b45309; }
+html:not(.dark) button.z-0.group.bg-warning\/20:hover { background: #ffedd5; opacity: 1; }
+html:not(.dark) button.z-0.group.bg-danger\/20 { background: #fff1f2; color: #be123c; }
+html:not(.dark) button.z-0.group.bg-danger\/20:hover { background: #ffe4e6; opacity: 1; }
+html:not(.dark) button.z-0.group.bg-secondary\/20 { background: #f5f3ff; color: #6d28d9; }
+html:not(.dark) button.z-0.group.bg-default\/40 { background: #f1f5f9; color: var(--ft-text-2); }
+html:not(.dark) button.z-0.group.bg-default\/40:hover { background: #e7ecf3; opacity: 1; }
+/* 卡片底部操作按钮：轻边框，提高可点击感 */
+html:not(.dark) #root div.bg-content1 button.z-0.group.flex-1 { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .04); }
+#root div.bg-content1 button.z-0.group.flex-1 { border-radius: var(--ft-r-sm); font-size: 12.5px; }
+/* 页面工具栏（新增/导入/导出/视图切换）：次要按钮白底描边，「新增」实色主按钮 */
+#root main > div > div.mb-6 button.z-0.group { border-radius: var(--ft-r-sm); height: 34px; font-weight: 500; }
+html:not(.dark) #root main > div > div.mb-6 button.z-0.group:not(.bg-primary):not(.bg-primary\/20) {
+  background: #fff; color: var(--ft-text-2); box-shadow: var(--ft-shadow-xs), inset 0 0 0 1px var(--ft-border-strong);
+}
+html:not(.dark) #root main > div > div.mb-6 button.z-0.group:not(.bg-primary):not(.bg-primary\/20):hover {
+  background: var(--ft-surface-2); color: var(--ft-text);
+}
+#root main > div > div.mb-6 button.z-0.group.bg-primary\/20 {
+  background: var(--ft-primary); color: #fff; padding-left: 16px; padding-right: 16px;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, .3), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+#root main > div > div.mb-6 button.z-0.group.bg-primary\/20:hover { background: var(--ft-primary-hover); opacity: 1; }
+#root main > div > div.mb-6 button.z-0.group.bg-primary\/20::before {
+  content: "+"; font-size: 16px; line-height: 1; font-weight: 500; margin-right: -2px;
+}
+@media (max-width: 1023px) { #root main > div.py-8 { padding-top: 16px; } }
+
+/* 焦点环 */
+button.z-0.group[data-focus-visible="true"] { outline: 2px solid var(--ft-primary); outline-offset: 2px; }
+
+/* ---------- 7. Chip / 状态标签 ---------- */
+#root div.rounded-full.h-6.text-xs { border-radius: 999px; font-weight: 500; }
+html:not(.dark) #root div.rounded-full.h-6.bg-success\/20 { background: #ecfdf5; color: #047857; box-shadow: inset 0 0 0 1px #a7f3d0; }
+html:not(.dark) #root div.rounded-full.h-6.bg-primary\/20 { background: #eef0ff; color: #4338ca; box-shadow: inset 0 0 0 1px #d5daff; }
+html:not(.dark) #root div.rounded-full.h-6.bg-warning\/20 { background: #fffbeb; color: #b45309; box-shadow: inset 0 0 0 1px #fde68a; }
+html:not(.dark) #root div.rounded-full.h-6.bg-danger\/20 { background: #fff1f2; color: #be123c; box-shadow: inset 0 0 0 1px #fecdd3; }
+html:not(.dark) #root div.rounded-full.h-6.bg-secondary\/20 { background: #f5f3ff; color: #6d28d9; box-shadow: inset 0 0 0 1px #ddd6fe; }
+html:not(.dark) #root div.rounded-full.h-6.bg-default\/40 { background: #f1f5f9; color: var(--ft-text-2); box-shadow: inset 0 0 0 1px var(--ft-border); }
+/* 状态点（仅成功/警告/危险） */
+/* 仅卡片头部的状态 chip 加点；正文里的流量 chip（↓xx GB）不加 */
+#root div.rounded-t-large div.rounded-full.h-6.bg-success\/20::before,
+#root div.rounded-t-large div.rounded-full.h-6.bg-warning\/20::before,
+#root div.rounded-t-large div.rounded-full.h-6.bg-danger\/20::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  margin-left: 5px; flex: none;
+}
+#root div.rounded-t-large div.rounded-full.h-6.bg-success\/20::before { box-shadow: 0 0 0 2px rgba(16, 185, 129, .16); }
+
+/* ---------- 8. 表单 ---------- */
+[data-slot="input-wrapper"] {
+  border-radius: var(--ft-r-md);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+html:not(.dark) [data-slot="input-wrapper"] {
+  background-color: #fff; border: 1px solid var(--ft-border-strong); box-shadow: var(--ft-shadow-xs);
+}
+html:not(.dark) [data-slot="input-wrapper"][data-hover="true"],
+html:not(.dark) [data-slot="input-wrapper"]:hover { border-color: #b8c0ce; background-color: #fff; }
+html:not(.dark) [data-focus="true"] [data-slot="input-wrapper"],
+html:not(.dark) [data-slot="input-wrapper"]:focus-within {
+  border-color: var(--ft-primary); box-shadow: 0 0 0 3px var(--ft-primary-ring); background-color: #fff;
+}
+[data-slot="input"]::placeholder { color: var(--ft-subtle); }
+[data-slot="label"] { font-weight: 500; }
+
+/* Select 触发器（带 data-slot=trigger 且属于表单，而非顶栏菜单） */
+html:not(.dark) [data-slot="base"] > [data-slot="main-wrapper"] button[data-slot="trigger"],
+html:not(.dark) [data-slot="base"] button[data-slot="trigger"] {
+  border-radius: var(--ft-r-md);
+}
+
+/* 开关：选中为品牌色（token 已处理），去掉生硬阴影 */
+#root label[data-selected="true"] span.bg-default-200 { background-color: var(--ft-primary); }
+
+/* 等宽信息块（入口/目标/节点地址） */
+html:not(.dark) #root div.bg-default-50.rounded.border {
+  background: var(--ft-surface-2); border-color: var(--ft-border); border-radius: var(--ft-r-sm);
+}
+html:not(.dark) #root div.bg-default-50.rounded.border:hover { border-color: var(--ft-border-strong); background: #f3f6fa; }
+#root div.bg-default-50.rounded.border code { font-size: 12px; }
+
+/* ---------- 9. 用户卡：标签/数值层级（原：标签 14px、数值 12px，倒置） ---------- */
+#root div.flex.justify-between.text-sm { font-size: 13px; align-items: baseline; }
+html:not(.dark) #root div.flex.justify-between.text-sm > span.text-default-600 { color: var(--ft-muted); }
+#root div.flex.justify-between.text-sm > span.font-medium,
+#root div.flex.justify-between.text-sm .text-xs { font-size: 12.5px; font-weight: 500; }
+#root div.flex.justify-between.text-sm > span.font-medium { font-weight: 600; }
+html:not(.dark) #root div.flex.justify-between.text-sm .text-xs:not([class*="text-danger"]):not([class*="text-success"]):not([class*="text-warning"]) { color: var(--ft-text-2); }
+html:not(.dark) #root .text-danger { color: #e11d48; }
+/* 进度条 */
+html:not(.dark) #root div.bg-default-300\/50.h-1 { background: #eef1f6; }
+#root div.bg-default-300\/50.h-1 { height: 6px; }
+
+/* ---------- 10. 表格（HeroUI Table / 原生 table） ---------- */
+#root [data-slot="wrapper"]:has(> table) , #root div:has(> table[role="grid"]) {
+  border-radius: var(--ft-r-lg);
+}
+html:not(.dark) #root [data-slot="wrapper"]:has(> table) {
+  border: 1px solid var(--ft-border); box-shadow: var(--ft-shadow-sm);
+}
+#root table th {
+  font-size: 12px; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
+}
+html:not(.dark) #root table th { background: var(--ft-surface-2); color: var(--ft-muted); }
+html:not(.dark) #root table tbody tr:not(:last-child) td { border-bottom: 1px solid #eef1f5; }
+html:not(.dark) #root table tbody tr:hover td { background: #fafbfd; }
+#root table td { font-size: 13.5px; }
+
+/* ---------- 11. 弹窗 / 浮层 ---------- */
+section[role="dialog"] {
+  border-radius: 16px;
+  box-shadow: var(--ft-shadow-lg);
+}
+html:not(.dark) section[role="dialog"] { border: 1px solid rgba(15, 23, 42, .06); }
+section[role="dialog"] > header, section[role="dialog"] header[data-slot="header"],
+section[role="dialog"] > div > header { font-size: 16.5px; font-weight: 650; letter-spacing: -.01em; }
+html:not(.dark) section[role="dialog"] footer { border-top: 1px solid #eef1f5; }
+html:not(.dark) section[role="dialog"] footer { background: #fcfdfe; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+[data-slot="backdrop"], div.bg-overlay\/50 {
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+html:not(.dark) [data-slot="backdrop"], html:not(.dark) div.bg-overlay\/50 { background-color: rgba(15, 23, 42, .38); }
+/* 下拉菜单/弹出层 */
+html:not(.dark) [data-slot="content"].rounded-large,
+html:not(.dark) [role="menu"], html:not(.dark) [role="listbox"] { border-radius: 12px; }
+html:not(.dark) div[data-slot="content"].shadow-medium,
+html:not(.dark) div[data-slot="content"].shadow-large { box-shadow: var(--ft-shadow-lg); border: 1px solid var(--ft-border); }
+[role="menuitem"], [role="option"] { border-radius: 8px; }
+
+/* ---------- 12. 移动端（h5-mode） ---------- */
+html:not(.dark) #root header.safe-top { border-bottom-color: var(--ft-border); }
+#root header.safe-top h1 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+#root header.safe-top > div:first-child { gap: 10px; }
+#root header.safe-top > div:first-child > svg { width: 18px; height: 18px; padding: 4px; border-radius: 7px; }
+
+#root nav.fixed.bottom-0.h-16 { box-shadow: 0 -1px 0 rgba(15, 23, 42, .02), 0 -8px 24px -12px rgba(15, 23, 42, .12); }
+html:not(.dark) #root nav.fixed.bottom-0.h-16 {
+  background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+  border-top-color: var(--ft-border);
+}
+#root nav.fixed.bottom-0.h-16 button { position: relative; }
+#root nav.fixed.bottom-0.h-16 button svg { width: 22px; height: 22px; }
+#root nav.fixed.bottom-0.h-16 button span { font-size: 11px; }
+html:not(.dark) #root nav.fixed.bottom-0.h-16 button.text-gray-500 { color: var(--ft-subtle); }
+#root nav.fixed.bottom-0.h-16 button.text-primary-600::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px;
+  margin-left: -14px; border-radius: 0 0 3px 3px; background: var(--ft-primary);
+}
+@media (max-width: 1023px) {
+  #root .grid.lg\:grid-cols-4 > div.bg-content1 p.font-bold { font-size: 19px; }
+}
+
+/* ---------- 13. 登录页 ---------- */
+html:not(.dark) #root div.relative.flex.flex-col.min-h-screen.bg-white {
+  background-color: #f7f8fc;
+  background-image:
+    radial-gradient(900px 420px at 50% -120px, rgba(99, 102, 241, .16), transparent 70%),
+    radial-gradient(rgba(100, 116, 139, .16) 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+  background-position: center top, center top;
+}
+#root nav[style*="--navbar-height"] { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#root nav[style*="--navbar-height"] p.font-bold { font-size: 16px; letter-spacing: -.01em; }
+#root nav[style*="--navbar-height"] a { gap: 10px; }
+
+#root section .max-w-md > div.bg-content1.rounded-large {
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 20px 40px -16px rgba(15, 23, 42, .16);
+  max-width: 410px; margin: 0 auto;
+}
+#root section .max-w-md > div.bg-content1.rounded-large:hover { box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 20px 40px -16px rgba(15, 23, 42, .16); }
+/* 登录卡顶部品牌图标 */
+#root section .max-w-md > div.bg-content1 > div.items-center.pt-6::before {
+  content: ""; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M17.6482 10.1305L15.8785 7.02583L7.02979 22.5499H10.5278L17.6482 10.1305ZM19.8798 14.0457L18.11 17.1983L19.394 19.4511H16.8453L15.1056 22.5499H24.7272L19.8798 14.0457Z'/%3E%3C/svg%3E") center / 30px 30px no-repeat,
+    linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #7c3aed 100%);
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, .5), inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+#root section .max-w-md > div.bg-content1 > div.items-center.pt-6 { padding-top: 32px; }
+#root section .max-w-md h1.text-3xl { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+#root section .max-w-md p.text-small.text-default-500 { font-size: 13.5px; color: var(--ft-muted); margin-top: 6px; }
+#root section .max-w-md > div.bg-content1 > div.px-6.py-6 { padding: 24px 28px 28px; }
+#root section .max-w-md [data-slot="input-wrapper"] { height: 52px; }
+#root section .max-w-md button.z-0.group.bg-primary { height: 46px; border-radius: 10px; font-size: 15px; font-weight: 600; letter-spacing: .1em; }

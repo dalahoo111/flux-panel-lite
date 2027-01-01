@@ -29,4 +29,7 @@ const (
 	MDKeyNetnsOut = "netns.out"
 
 	MDKeyDialTimeout = "dialTimeout"
+
+	// 这个服务同时最多多少个连接，0 或没有表示不限。TCP 和 UDP 服务各算各的
+	MDKeyConnLimit = "connLimit"
 )

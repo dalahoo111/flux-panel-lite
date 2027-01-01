@@ -4,55 +4,17 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
-	"strconv"
-	"time"
 )
 
-func ForceClosePortConnections(addr string) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			fmt.Printf("⚠️ ForceClosePortConnections panic recovered: %v\n", r)
-			err = nil // 永远返回 nil
-		}
-	}()
-
-	if addr == "" {
-		fmt.Println("⚠️ 地址为空")
+// ForceClosePortConnections 断开本机某个端口上已建立的 TCP 连接，暂停转发时用。失败只记日志。
+// 用 ss -K 让内核直接断开。原来用的 tcpkill 靠抓包，空闲连接断不掉，进程也没人回收，会越积越多。
+func ForceClosePortConnections(addr string) error {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil || port == "" || port == "0" {
 		return nil
 	}
-
-	_, portStr, err := net.SplitHostPort(addr)
-	if err != nil {
-		fmt.Printf("⚠️ 地址解析失败: %v\n", err)
-		return nil
+	if out, err := exec.Command("ss", "-K", "state", "established", "sport = :"+port).CombinedOutput(); err != nil {
+		fmt.Printf("⚠️ 断开端口 %s 的连接失败: %v %s\n", port, err, out)
 	}
-
-	port, err := strconv.Atoi(portStr)
-	if err != nil {
-		fmt.Printf("⚠️ 端口非法: %v\n", err)
-		return nil
-	}
-
-	cmd := exec.Command("tcpkill", "-i", "any", "port", fmt.Sprintf("%d", port))
-	if err := cmd.Start(); err != nil {
-		fmt.Printf("⚠️ 启动 tcpkill 失败: %v\n", err)
-		return nil
-	}
-
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				fmt.Printf("⚠️ tcpkill goroutine panic recovered: %v\n", r)
-			}
-		}()
-		time.Sleep(2 * time.Second)
-		if cmd.Process != nil {
-			if err := cmd.Process.Kill(); err != nil {
-				fmt.Printf("⚠️ 终止 tcpkill 失败: %v\n", err)
-			}
-		}
-	}()
-
-	fmt.Printf("✅ 正在断开端口 %d 上的所有连接...\n", port)
 	return nil
 }

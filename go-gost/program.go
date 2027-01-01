@@ -87,8 +87,14 @@ func (p *program) Start() error {
 }
 
 func (p *program) run(cfg *config.Config) error {
-	for _, svc := range registry.ServiceRegistry().GetAll() {
-		svc := svc
+	paused := make(map[string]bool)
+	for _, c := range cfg.Services {
+		paused[c.Name] = c.Metadata["paused"] == true
+	}
+	for name, svc := range registry.ServiceRegistry().GetAll() {
+		if paused[name] {
+			svc.Close() // 已暂停的转发重启后不能重新打开；下面的 Serve 会立刻返回，状态变成 closed
+		}
 		go func() {
 			svc.Serve()
 		}()

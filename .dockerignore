@@ -1,0 +1,6 @@
+*
+!backend
+!vite-frontend
+backend/web/*
+**/node_modules
+**/dist

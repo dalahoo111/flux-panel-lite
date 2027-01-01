@@ -44,6 +44,7 @@ export interface UserTunnel {
   flowResetTime: number; // 流量重置日期
   speedId?: number | null; // 限速规则ID
   speedLimitName?: string; // 限速规则名称
+  connLimit?: number; // 每条转发同时最多多少个连接，0 不限
   inFlow?: number; // 下载流量(字节)
   outFlow?: number; // 上传流量(字节)
   tunnelFlow?: number; // 隧道流量计算类型(1-单向, 2-双向)
@@ -56,6 +57,7 @@ export interface UserTunnelForm {
   expTime: Date | null;
   flowResetTime: number;
   speedId: number | null;
+  connLimit: number;
 }
 
 export interface Tunnel {

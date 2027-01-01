@@ -30,6 +30,7 @@ import (
 	logger_parser "github.com/go-gost/x/config/parsing/logger"
 	selector_parser "github.com/go-gost/x/config/parsing/selector"
 	tls_util "github.com/go-gost/x/internal/util/tls"
+	xconn "github.com/go-gost/x/limiter/conn"
 	cache_limiter "github.com/go-gost/x/limiter/traffic/cache"
 	"github.com/go-gost/x/metadata"
 	mdutil "github.com/go-gost/x/metadata/util"
@@ -115,6 +116,7 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 
 	enableStats := true
 	observerPeriod = 5 * time.Second
+	connLimiter := registry.ConnLimiterRegistry().Get(cfg.CLimiter)
 
 	if cfg.Metadata != nil {
 		md := metadata.NewMetadata(cfg.Metadata)
@@ -145,6 +147,10 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 		netnsOut = mdutil.GetString(md, parsing.MDKeyNetnsOut)
 
 		dialTimeout = mdutil.GetDuration(md, parsing.MDKeyDialTimeout)
+
+		if n := mdutil.GetInt(md, parsing.MDKeyConnLimit); n > 0 {
+			connLimiter = xconn.NewTotalLimiter(n)
+		}
 
 		limiterRefreshInterval = mdutil.GetDuration(md, parsing.MDKeyLimiterRefreshInterval)
 		limiterCleanupInterval = mdutil.GetDuration(md, parsing.MDKeyLimiterCleanupInterval)
@@ -196,7 +202,7 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 				cache_limiter.ScopeOption(limiterScope),
 			),
 		),
-		listener.ConnLimiterOption(registry.ConnLimiterRegistry().Get(cfg.CLimiter)),
+		listener.ConnLimiterOption(connLimiter),
 		listener.ServiceOption(cfg.Name),
 		listener.ProxyProtocolOption(ppv),
 		listener.StatsOption(pStats),
@@ -246,6 +252,13 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 		listenerLogger.Error("init: ", err)
 		return nil, err
 	}
+	// 端口已经打开，后面任何一步失败都要还回去
+	done := false
+	defer func() {
+		if !done {
+			ln.Close()
+		}
+	}()
 
 	handlerLogger := serviceLogger.WithFields(map[string]any{
 		"kind": "handler",
@@ -331,7 +344,7 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 	}
 
 	if forwarder, ok := h.(handler.Forwarder); ok {
-		hop, err := parseForwarder(cfg.Forwarder, log)
+		hop, err := ParseForwarder(cfg.Forwarder, log)
 		if err != nil {
 			return nil, err
 		}
@@ -371,10 +384,11 @@ func ParseService(cfg *config.ServiceConfig) (service.Service, error) {
 	)
 
 	serviceLogger.Infof("listening on %s/%s", s.Addr().String(), s.Addr().Network())
+	done = true
 	return s, nil
 }
 
-func parseForwarder(cfg *config.ForwarderConfig, log logger.Logger) (hop.Hop, error) {
+func ParseForwarder(cfg *config.ForwarderConfig, log logger.Logger) (hop.Hop, error) {
 	if cfg == nil {
 		return nil, nil
 	}

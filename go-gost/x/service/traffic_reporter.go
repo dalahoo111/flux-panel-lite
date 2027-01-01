@@ -12,6 +12,7 @@ import (
 	"github.com/go-gost/core/observer/stats"
 	"github.com/go-gost/x/config"
 	"github.com/go-gost/x/internal/util/crypto"
+	xstats "github.com/go-gost/x/observer/stats"
 	"github.com/go-gost/x/registry"
 )
 
@@ -24,6 +25,47 @@ type TrafficReportItem struct {
 	N string `json:"n"` // 服务名（name缩写）
 	U int64  `json:"u"` // 上行流量（up缩写）
 	D int64  `json:"d"` // 下行流量（down缩写）
+	I string `json:"i"` // 上报者编号，每个服务实例一个
+	S int64  `json:"s"` // 该实例的第几份，从 1 递增
+}
+
+// trafficReporter 负责一个服务实例的流量上报。同一时间只有一份在途，失败就原样重发同一份，
+// 面板按 (I, S) 去重。所以「面板已入账、但回复超时」不会重复计费，也不会漏。
+type trafficReporter struct {
+	name    string
+	id      string
+	seq     int64
+	pending *TrafficReportItem
+}
+
+// step 发送在途的那一份；没有在途的就取走新流量再发。返回 true 表示已经没有要报的。
+func (r *trafficReporter) step(ctx context.Context, st *xstats.Stats) bool {
+	if r.pending == nil {
+		in, out := st.TakeTraffic()
+		if in == 0 && out == 0 {
+			return true
+		}
+		r.seq++
+		r.pending = &TrafficReportItem{N: r.name, U: int64(out), D: int64(in), I: r.id, S: r.seq}
+	}
+	if _, err := sendTrafficReport(ctx, *r.pending); err != nil {
+		fmt.Printf("发送流量报告失败: %v\n", err)
+		return false
+	}
+	r.pending = nil
+	return false
+}
+
+// drain 在服务结束后把剩下的报完，最多试一分钟。
+func (r *trafficReporter) drain(st *xstats.Stats) {
+	for i := 0; i < 12; i++ {
+		if r.step(context.Background(), st) {
+			return
+		}
+		if r.pending != nil {
+			time.Sleep(5 * time.Second)
+		}
+	}
 }
 
 func SetHTTPReportURL(addr string, secret string) {
@@ -188,6 +230,16 @@ func sendConfigReport(ctx context.Context) (bool, error) {
 	}
 }
 
+var configReportNow = make(chan struct{}, 1)
+
+// RequestConfigReport 让配置上报器尽快报一次。节点重新连上面板时调用，面板据此对账。
+func RequestConfigReport() {
+	select {
+	case configReportNow <- struct{}{}:
+	default:
+	}
+}
+
 // StartConfigReporter 启动配置定时上报器（每10分钟上报一次）
 func StartConfigReporter(ctx context.Context) {
 	if configReportURL == "" {
@@ -211,9 +263,23 @@ func StartConfigReporter(ctx context.Context) {
 		}
 	}()
 
+	// 刚启动时已经报过一次，首次连接留下的信号不用再报
+	select {
+	case <-configReportNow:
+	default:
+	}
+
 	// 定时上报循环
 	for {
 		select {
+		case <-configReportNow:
+			go func() {
+				time.Sleep(3 * time.Second) // 等面板把节点标记为在线
+				if _, err := sendConfigReport(ctx); err != nil {
+					fmt.Printf("❌ 重连后配置上报失败: %v\n", err)
+				}
+			}()
+
 		case <-ticker.C:
 			go func() {
 				success, err := sendConfigReport(ctx)
@@ -273,6 +339,8 @@ func getConfigData() ([]byte, error) {
 						})
 					}
 				}
+			} else {
+				svc.Status = nil // 配置里有、实际没跑起来。面板看到没有状态就会重新下发
 			}
 		}
 		return nil

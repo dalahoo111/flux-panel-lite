@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { title } from "@/components/primitives";
 import { updatePassword } from "@/api";
 import DefaultLayout from "@/layouts/default";
+import { usernameLock } from '@/utils/auth';
 import { safeLogout } from "@/utils/logout";
 
 interface PasswordForm {
@@ -19,7 +20,7 @@ interface PasswordForm {
 
 export default function ChangePasswordPage() {
   const [form, setForm] = useState<PasswordForm>({
-    newUsername: '',
+    newUsername: usernameLock().name,
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
@@ -33,7 +34,7 @@ export default function ChangePasswordPage() {
 
     if (!form.newUsername.trim()) {
       newErrors.newUsername = '请输入新用户名';
-    } else if (form.newUsername.length < 3) {
+    } else if (!usernameLock().name && form.newUsername.length < 3) {
       newErrors.newUsername = '用户名长度至少3位';
     } else if (form.newUsername.length > 20) {
       newErrors.newUsername = '用户名长度不能超过20位';
@@ -126,7 +127,7 @@ export default function ChangePasswordPage() {
             <CardBody className="px-6 py-6">
               <div className="flex flex-col gap-4">
                 <Input
-                  label="新用户名"
+                  {...usernameLock().props}
                   placeholder="请输入新用户名（至少3位）"
                   value={form.newUsername}
                   onChange={(e) => handleInputChange('newUsername', e.target.value)}

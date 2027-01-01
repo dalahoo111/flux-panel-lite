@@ -1,16 +1,21 @@
 package socket
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/go-gost/core/handler"
+	"github.com/go-gost/core/logger"
 	"github.com/go-gost/core/service"
 	"github.com/go-gost/x/config"
 	parser "github.com/go-gost/x/config/parsing/service"
 	kill "github.com/go-gost/x/internal/util/port"
 	"github.com/go-gost/x/registry"
+	xservice "github.com/go-gost/x/service"
 )
 
 func createServices(req createServicesRequest) error {
@@ -38,6 +43,10 @@ func createServices(req createServicesRequest) error {
 
 		svc, err := parser.ParseService(&serviceConfig)
 		if err != nil {
+			// 前面几个已经占住端口，不关掉就会一直「端口被占用」
+			for _, ps := range parsedServices {
+				ps.service.Close()
+			}
 			return errors.New("create service " + name + " failed: " + err.Error())
 		}
 
@@ -73,6 +82,8 @@ func createServices(req createServicesRequest) error {
 	// 第四阶段：更新配置
 	config.OnUpdate(func(c *config.Config) error {
 		for _, ps := range parsedServices {
+			// 服务没跑起来时配置里可能还留着同名的一份，两份同名会让下次启动失败
+			c.Services = slices.DeleteFunc(c.Services, func(s *config.ServiceConfig) bool { return s.Name == ps.config.Name })
 			c.Services = append(c.Services, &ps.config)
 		}
 		return nil
@@ -108,6 +119,10 @@ func updateServices(req updateServicesRequest) error {
 
 		// 1. 获取旧服务
 		old := registry.ServiceRegistry().Get(name)
+
+		if swapTarget(old, &serviceConfig) {
+			continue
+		}
 
 		// 2. 关闭旧服务
 		old.Close()
@@ -147,6 +162,46 @@ func updateServices(req updateServicesRequest) error {
 	return nil
 }
 
+// swapTarget 处理「只改了转发目标」的更新：端口不关、已有连接不断，新连接走新目标。
+// 返回 false 表示要按老办法重建。UDP 总是重建，因为它没有连接，会话会一直粘在旧目标上。
+func swapTarget(old service.Service, next *config.ServiceConfig) bool {
+	if next.Listener == nil || next.Listener.Type != "tcp" || next.Forwarder == nil {
+		return false
+	}
+	var cur *config.ServiceConfig
+	for _, c := range config.Global().Services {
+		if c.Name == next.Name {
+			cur = c
+		}
+	}
+	if cur == nil || shapeWithoutTarget(*cur) != shapeWithoutTarget(*next) {
+		return false
+	}
+	s, ok := old.(interface {
+		Status() *xservice.Status
+		Handler() handler.Handler
+	})
+	if !ok || s.Status().State() != xservice.StateReady {
+		return false
+	}
+	f, ok := s.Handler().(handler.Forwarder)
+	if !ok {
+		return false
+	}
+	hop, err := parser.ParseForwarder(next.Forwarder, logger.Default())
+	if err != nil {
+		return false
+	}
+	f.Forward(hop)
+	return true
+}
+
+func shapeWithoutTarget(c config.ServiceConfig) string {
+	c.Status, c.Forwarder = nil, nil
+	b, _ := json.Marshal(c)
+	return string(b)
+}
+
 func deleteServices(req deleteServicesRequest) error {
 
 	if len(req.Services) == 0 {
@@ -181,6 +236,16 @@ func deleteServices(req deleteServicesRequest) error {
 		registry.ServiceRegistry().Unregister(std.name)
 		std.service.Close()
 	}
+	config.OnUpdate(func(c *config.Config) error {
+		for _, s := range c.Services {
+			for _, std := range servicesToDelete {
+				if s.Name == std.name {
+					kill.ForceClosePortConnections(s.Addr) // 删了转发，老连接也要断，否则还能一直用
+				}
+			}
+		}
+		return nil
+	})
 
 	// 第三阶段：更新配置
 	config.OnUpdate(func(c *config.Config) error {

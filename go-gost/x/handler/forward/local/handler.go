@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-gost/core/chain"
@@ -33,7 +34,7 @@ func init() {
 }
 
 type forwardHandler struct {
-	hop      hop.Hop
+	hop      atomic.Pointer[hop.Hop] // 运行中会被 Forward 换掉，所以用原子指针
 	md       metadata
 	options  handler.Options
 	recorder recorder.RecorderObject
@@ -71,8 +72,16 @@ func (h *forwardHandler) Init(md md.Metadata) (err error) {
 }
 
 // Forward implements handler.Forwarder.
+// 可以在运行中调用：已有连接不受影响，之后的新连接走新目标。
 func (h *forwardHandler) Forward(hop hop.Hop) {
-	h.hop = hop
+	h.hop.Store(&hop)
+}
+
+func (h *forwardHandler) currentHop() hop.Hop {
+	if p := h.hop.Load(); p != nil {
+		return *p
+	}
+	return nil
 }
 
 func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...handler.HandleOption) (err error) {
@@ -161,7 +170,7 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		case sniffing.ProtoHTTP:
 			return sniffer.HandleHTTP(ctx, conn,
 				forwarder.WithDial(dial),
-				forwarder.WithHop(h.hop),
+				forwarder.WithHop(h.currentHop()),
 				forwarder.WithBypass(h.options.Bypass),
 				forwarder.WithHTTPKeepalive(h.md.httpKeepalive),
 				forwarder.WithRecorderObject(ro),
@@ -169,7 +178,7 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		case sniffing.ProtoTLS:
 			return sniffer.HandleTLS(ctx, conn,
 				forwarder.WithDial(dial),
-				forwarder.WithHop(h.hop),
+				forwarder.WithHop(h.currentHop()),
 				forwarder.WithBypass(h.options.Bypass),
 				forwarder.WithRecorderObject(ro),
 			)
@@ -177,8 +186,8 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 	}
 
 	target := &chain.Node{}
-	if h.hop != nil {
-		target = h.hop.Select(ctx,
+	if cur := h.currentHop(); cur != nil {
+		target = cur.Select(ctx,
 			hop.ProtocolSelectOption(proto),
 		)
 	}

@@ -65,3 +65,12 @@ func (l *limiterGroup) Limit() int {
 
 	return l.limiters[0].Limit()
 }
+
+type totalLimiter struct{ lim limiter.Limiter }
+
+// NewTotalLimiter 只限总数，不分来源 IP。
+func NewTotalLimiter(n int) limiter.ConnLimiter {
+	return totalLimiter{NewLimiter(n)}
+}
+
+func (l totalLimiter) Limiter(string) limiter.Limiter { return l.lim }

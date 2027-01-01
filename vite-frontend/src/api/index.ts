@@ -4,7 +4,6 @@ import Network from './network';
 export interface LoginData {
   username: string;
   password: string;
-  captchaId: string;
 }
 
 export interface LoginResponse {
@@ -56,9 +55,12 @@ export const updateForward = (data: any) => Network.post("/forward/update", data
 export const deleteForward = (id: number) => Network.post("/forward/delete", { id });
 export const forceDeleteForward = (id: number) => Network.post("/forward/force-delete", { id });
 
-// 转发服务控制操作 - 通过Java后端接口
+// 转发服务控制操作 - 暂停和恢复
 export const pauseForwardService = (forwardId: number) => Network.post("/forward/pause", { id: forwardId });
 export const resumeForwardService = (forwardId: number) => Network.post("/forward/resume", { id: forwardId });
+
+// 批量操作：action 为 pause / resume / delete / move（换隧道，要带 tunnelId），返回 { done, failed: [{ id, msg }] }
+export const batchForward = (data: { action: string; ids: number[]; tunnelId?: number }) => Network.post("/forward/batch", data);
 
 // 转发诊断操作
 export const diagnoseForward = (forwardId: number) => Network.post("/forward/diagnose", { forwardId });
@@ -83,9 +85,3 @@ export const getConfigs = () => Network.post("/config/list");
 export const getConfigByName = (name: string) => Network.post("/config/get", { name });
 export const updateConfigs = (configMap: Record<string, string>) => Network.post("/config/update", configMap);
 export const updateConfig = (name: string, value: string) => Network.post("/config/update-single", { name, value });
-
-
-// 验证码相关接口
-export const checkCaptcha = () => Network.post("/captcha/check");
-export const generateCaptcha = () => Network.post(`/captcha/generate`);
-export const verifyCaptcha = (data: { captchaId: string; trackData: string }) => Network.post("/captcha/verify", data); 

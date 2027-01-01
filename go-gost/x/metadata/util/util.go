@@ -60,6 +60,8 @@ func GetInt(md metadata.Metadata, keys ...string) (v int) {
 			}
 		case int:
 			v = vv
+		case float64: // JSON 里的数字
+			v = int(vv)
 		case string:
 			v, _ = strconv.Atoi(vv)
 		}

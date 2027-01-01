@@ -18,10 +18,6 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: false,
-    minify: false,  
-    rollupOptions: {
-      treeshake: false,
-    }
+    sourcemap: false
   }
 });

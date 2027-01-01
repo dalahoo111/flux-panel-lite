@@ -1,0 +1,18 @@
+# 面板。启动后用 docker compose logs 看第一次生成的管理员密码
+services:
+  flux:
+    build: .
+    image: flux-panel-lite
+    container_name: flux-panel
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]                 # SQLite 的临时文件
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 15s
+    ports: ["6365:6365"]          # 节点从这里连进来，用防火墙只放行节点 IP；网页请走反向代理
+    environment:
+      TZ: Asia/Shanghai
+    volumes: ["flux-data:/data"]
+volumes:
+  flux-data:

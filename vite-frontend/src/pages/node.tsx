@@ -32,6 +32,7 @@ interface Node {
   http?: number; // 0 关 1 开
   tls?: number;  // 0 关 1 开
   socks?: number; // 0 关 1 开
+  aliasOf?: number; // 换机并行期的旧机，填新机的 id
   status: number; // 1: 在线, 0: 离线
   connectionStatus: 'online' | 'offline';
   systemInfo?: {
@@ -56,6 +57,7 @@ interface NodeForm {
   http: number; // 0 关 1 开
   tls: number;  // 0 关 1 开
   socks: number; // 0 关 1 开
+  aliasOf: number;
 }
 
 export default function NodePage() {
@@ -79,7 +81,8 @@ export default function NodePage() {
     portEnd: 65535,
     http: 0,
     tls: 0,
-    socks: 0
+    socks: 0,
+    aliasOf: 0
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   
@@ -433,7 +436,8 @@ export default function NodePage() {
       portEnd: node.portEnd,
       http: typeof node.http === 'number' ? node.http : 1,
       tls: typeof node.tls === 'number' ? node.tls : 1,
-      socks: typeof node.socks === 'number' ? node.socks : 1
+      socks: typeof node.socks === 'number' ? node.socks : 1,
+      aliasOf: node.aliasOf || 0
     });
     const offline = node.connectionStatus !== 'online';
     setProtocolDisabled(offline);
@@ -556,7 +560,8 @@ export default function NodePage() {
               portEnd: form.portEnd,
               http: form.http,
               tls: form.tls,
-              socks: form.socks
+              socks: form.socks,
+              aliasOf: form.aliasOf
             } : n
           ));
         } else {
@@ -583,7 +588,8 @@ export default function NodePage() {
       portEnd: 65535,
       http: 0,
       tls: 0,
-      socks: 0
+      socks: 0,
+      aliasOf: 0
     });
     setErrors({});
   };
@@ -968,6 +974,21 @@ export default function NodePage() {
                 </div>
 
 
+
+                {isEdit && nodeList.length > 1 && (
+                  <label className="block text-sm text-default-700">
+                    换机：这是哪台的旧机
+                    <select
+                      className="mt-1 w-full h-10 px-3 rounded-lg border border-default-200 bg-white dark:bg-default-50"
+                      value={form.aliasOf}
+                      onChange={(e) => setForm(prev => ({ ...prev, aliasOf: Number(e.target.value) }))}
+                    >
+                      <option value={0}>不是旧机</option>
+                      {nodeList.filter(n => n.id !== form.id).map(n => <option key={n.id} value={n.id}>{n.name}</option>)}
+                    </select>
+                    <span className="text-xs text-default-400">选了之后，这台可以替新机上报流量，面板也不再改它上面的转发。换完机删掉这台即可。</span>
+                  </label>
+                )}
 
                 <Alert
                         color="danger"

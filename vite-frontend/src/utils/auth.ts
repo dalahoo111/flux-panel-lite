@@ -69,4 +69,15 @@ export function requireAdmin<T extends (...args: any[]) => any>(
     }
     return fn(...args);
   }) as T;
-} 
+}
+
+/**
+ * 改密表单里的「新用户名」：租客不能改名，自动填现用名并锁成只读。真正的限制在后端。
+ */
+export function usernameLock() {
+  const locked = !isAdmin();
+  return {
+    name: locked ? localStorage.getItem('name') || '' : '',
+    props: locked ? { label: '用户名（不可修改）', isReadOnly: true, classNames: { inputWrapper: 'opacity-60' } } : { label: '新用户名' }
+  };
+}

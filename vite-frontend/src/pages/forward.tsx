@@ -40,6 +40,7 @@ import {
   forceDeleteForward,
   userTunnel, 
   pauseForwardService,
+  batchForward,
   resumeForwardService,
   diagnoseForward,
   updateForwardOrder
@@ -158,6 +159,13 @@ export default function ForwardPage() {
   const [diagnosisModalOpen, setDiagnosisModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
+
+  // 批量操作
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [batchLoading, setBatchLoading] = useState('');
+  const [batchDialog, setBatchDialog] = useState<'' | 'pause' | 'delete' | 'move'>('');
+  const [moveTunnel, setMoveTunnel] = useState<number | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [diagnosisLoading, setDiagnosisLoading] = useState(false);
   const [forwardToDelete, setForwardToDelete] = useState<Forward | null>(null);
@@ -572,6 +580,40 @@ export default function ForwardPage() {
     }
   };
 
+  const toggleSelected = (id: number) =>
+    setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+  };
+
+  const runBatch = async (action: 'resume' | 'pause' | 'delete' | 'move') => {
+    setBatchLoading(action);
+    try {
+      const res = await batchForward({ action, ids: selected, ...(action === 'move' ? { tunnelId: moveTunnel! } : {}) });
+      if (res.code !== 0) {
+        toast.error(res.msg || '操作失败');
+        return;
+      }
+      const failed: { id: number; msg: string }[] = res.data.failed;
+      if (failed.length === 0) {
+        toast.success(`已完成 ${res.data.done} 条`);
+        stopSelecting();
+      } else { // 没成功的留着选中，方便看是哪几条
+        const names = failed.slice(0, 3).map(f => `${forwards.find(x => x.id === f.id)?.name || f.id}：${f.msg}`);
+        toast.error(`完成 ${res.data.done} 条，${failed.length} 条没成功\n${names.join('\n')}`, { duration: 6000 });
+        setSelected(failed.map(f => f.id));
+      }
+      setBatchDialog('');
+      loadData(false);
+    } catch (error) {
+      toast.error('网络错误，请刷新后核对结果');
+    } finally {
+      setBatchLoading('');
+    }
+  };
+
   // 处理服务开关
   const handleServiceToggle = async (forward: Forward) => {
     if (forward.status !== 1 && forward.status !== 0) {
@@ -597,7 +639,7 @@ export default function ForwardPage() {
       }
       
       if (res.code === 0) {
-        toast.success(targetState ? '服务已启动' : '服务已暂停');
+        toast.success(typeof res.data === 'string' && res.data.includes('不在线') ? res.data : targetState ? '服务已启动' : '服务已暂停');
         // 更新转发状态
         setForwards(prev => prev.map(f => 
           f.id === forward.id 
@@ -1181,12 +1223,23 @@ export default function ForwardPage() {
       <Card key={forward.id} className="group shadow-sm border border-divider hover:shadow-md transition-shadow duration-200">
         <CardHeader className="pb-2">
           <div className="flex justify-between items-start w-full">
+            {selecting && (
+              <label className="flex items-center justify-center w-9 h-9 -ml-2 -mt-1 mr-1 cursor-pointer flex-shrink-0">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 cursor-pointer"
+                  aria-label={`选择 ${forward.name}`}
+                  checked={selected.includes(forward.id)}
+                  onChange={() => toggleSelected(forward.id)}
+                />
+              </label>
+            )}
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-foreground truncate text-sm">{forward.name}</h3>
               <p className="text-xs text-default-500 truncate">{forward.tunnelName}</p>
             </div>
             <div className="flex items-center gap-1.5 ml-2">
-              {viewMode === 'direct' && (
+              {viewMode === 'direct' && !selecting && (
                 <div 
                   className={`cursor-grab active:cursor-grabbing p-2 text-default-400 hover:text-default-600 transition-colors touch-manipulation ${
                     isMobile 
@@ -1380,6 +1433,10 @@ export default function ForwardPage() {
               )}
             </Button>
             
+            <Button size="sm" variant="flat" onPress={() => selecting ? stopSelecting() : setSelecting(true)}>
+              {selecting ? '退出' : '批量'}
+            </Button>
+
             {/* 导入按钮 */}
             <Button
               size="sm"
@@ -1416,6 +1473,64 @@ export default function ForwardPage() {
           </div>
         </div>
 
+
+        {selecting && (() => {
+          const all = (viewMode === 'direct' ? getSortedForwards() : forwards).map(f => f.id);
+          const none = selected.length === 0 || batchLoading !== '';
+          return (
+            <div className="sticky top-2 z-10 mb-4 px-3 py-2 flex flex-wrap items-center gap-2 rounded-lg border border-divider bg-white dark:bg-default-50 shadow-sm">
+              <span className="text-sm text-foreground mr-1">已选 {selected.length} 条</span>
+              <Button size="sm" variant="light" onPress={() => setSelected(selected.length === all.length ? [] : all)}>
+                {selected.length === all.length && all.length > 0 ? '取消全选' : '全选'}
+              </Button>
+              <Button size="sm" variant="flat" color="success" isDisabled={none} isLoading={batchLoading === 'resume'} onPress={() => runBatch('resume')}>恢复</Button>
+              <Button size="sm" variant="flat" color="warning" isDisabled={none} onPress={() => setBatchDialog('pause')}>暂停</Button>
+              {tunnels.length > 1 && (
+                <Button size="sm" variant="flat" color="primary" isDisabled={none} onPress={() => { setMoveTunnel(null); setBatchDialog('move'); }}>换隧道</Button>
+              )}
+              <Button size="sm" variant="flat" color="danger" isDisabled={none} onPress={() => setBatchDialog('delete')}>删除</Button>
+            </div>
+          );
+        })()}
+
+        <Modal isOpen={batchDialog !== ''} onOpenChange={(open) => { if (!open) setBatchDialog(''); }} backdrop="blur" placement="center">
+          <ModalContent>
+            <ModalHeader>{{ move: '批量换隧道', pause: '批量暂停', delete: '批量删除', '': '' }[batchDialog]}</ModalHeader>
+            <ModalBody>
+              {batchDialog === 'move' ? (
+                <>
+                  <Select
+                    label="换到"
+                    placeholder="请选择隧道"
+                    selectedKeys={moveTunnel ? [moveTunnel.toString()] : []}
+                    onSelectionChange={(keys) => setMoveTunnel(Number(Array.from(keys)[0]) || null)}
+                    variant="bordered"
+                  >
+                    {tunnels.map(t => <SelectItem key={t.id}>{t.name}</SelectItem>)}
+                  </Select>
+                  <p className="text-sm text-default-500">选中的 {selected.length} 条会换到新隧道的入口。原端口在新入口能用就保留，不能用会自动分配，换完请核对入口地址和端口。已有连接会断开。</p>
+                </>
+              ) : (
+                <p className="text-sm">
+                  {batchDialog === 'pause'
+                    ? `确定暂停选中的 ${selected.length} 条转发吗？已有连接会断开。`
+                    : `确定删除选中的 ${selected.length} 条转发吗？删除后已有连接会断开，不能恢复。`}
+                </p>
+              )}
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="light" onPress={() => setBatchDialog('')}>取消</Button>
+              <Button
+                color={batchDialog === 'move' ? 'primary' : batchDialog === 'pause' ? 'warning' : 'danger'}
+                isLoading={batchLoading !== ''}
+                isDisabled={batchDialog === 'move' && !moveTunnel}
+                onPress={() => batchDialog && runBatch(batchDialog)}
+              >
+                {{ move: '换隧道', pause: '暂停', delete: '删除', '': '' }[batchDialog]}
+              </Button>
+            </ModalFooter>
+          </ModalContent>
+        </Modal>
 
         {/* 根据显示模式渲染不同内容 */}
         {viewMode === 'grouped' ? (

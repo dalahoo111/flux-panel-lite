@@ -3,6 +3,7 @@ package wrapper
 import (
 	"errors"
 	"net"
+	"sync"
 	"syscall"
 
 	limiter "github.com/go-gost/core/limiter/conn"
@@ -17,6 +18,7 @@ var (
 type serverConn struct {
 	net.Conn
 	limiter limiter.Limiter
+	once    sync.Once
 }
 
 func WrapConn(limiter limiter.Limiter, c net.Conn) net.Conn {
@@ -39,7 +41,7 @@ func (c *serverConn) SyscallConn() (rc syscall.RawConn, err error) {
 }
 
 func (c *serverConn) Close() error {
-	c.limiter.Allow(-1)
+	c.once.Do(func() { c.limiter.Allow(-1) }) // 上层可能关两次，多减会让上限越来越松
 	return c.Conn.Close()
 }
 

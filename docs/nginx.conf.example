@@ -1,0 +1,51 @@
+# 反向代理示例：HTTPS、登录限速、把节点接口限制为节点 IP。改掉域名、证书路径和节点 IP 再用。
+limit_req_zone $binary_remote_addr zone=flux_login:10m rate=20r/m;
+geo $flux_node {
+    default 0;
+    192.0.2.10 1;                     # 节点 IP，一行一个
+}
+# 浏览器只能以 type=0（看节点状态，面板会核对管理员令牌）连长连接，type=1 只给节点
+map "$flux_node:$arg_type" $flux_ws_args {
+    default "type=0&secret=$arg_secret";
+    "1:1"   $args;
+}
+
+server {
+    listen 443 ssl;
+    server_name panel.example.com;
+    ssl_certificate     /etc/letsencrypt/live/panel.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/panel.example.com/privkey.pem;
+
+    add_header Strict-Transport-Security "max-age=15552000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+
+    location / {
+        proxy_pass http://127.0.0.1:6365;
+    }
+
+    # 面板自己不限登录次数，靠这里防撞库
+    location ~ ^/api/v1/user/(login|updatePassword)$ {
+        limit_req zone=flux_login burst=5 nodelay;
+        proxy_pass http://127.0.0.1:6365;
+    }
+
+    # 地址里带密钥或令牌，不记日志
+    location /system-info {
+        access_log off;
+        proxy_pass http://127.0.0.1:6365/system-info?$flux_ws_args;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+
+    location /flow/ {
+        if ($flux_node = 0) { return 404; }
+        access_log off;
+        proxy_pass http://127.0.0.1:6365;
+    }
+}

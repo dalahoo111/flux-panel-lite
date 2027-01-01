@@ -1,0 +1,9 @@
+flux-panel-lite
+
+本项目是 flux-panel 的非官方分支，和上游作者没有关系。
+
+- flux-panel 1.4.3，https://github.com/bqlpfy/flux-panel ，Apache-2.0
+  vite-frontend/ 和 go-gost/ 来自它的提交 a155bc6，并经过修改；逐行差异：git diff upstream-1.4.3 -- vite-frontend go-gost
+  backend/ 是用 Go 重新写的，接口、数据表和节点协议与上游兼容
+- go-gost，https://github.com/go-gost ，MIT，Copyright (c) 2016 ginuerzh，全文见 go-gost/LICENSE
+- NextUI 模板，MIT，Copyright (c) 2024 Next UI，全文见 vite-frontend/LICENSE

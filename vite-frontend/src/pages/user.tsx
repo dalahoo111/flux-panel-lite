@@ -140,7 +140,8 @@ export default function UserPage() {
     num: 10,
     expTime: null,
     flowResetTime: 0,
-    speedId: null
+    speedId: null,
+    connLimit: 0
   });
   const [assignLoading, setAssignLoading] = useState(false);
 
@@ -340,7 +341,8 @@ export default function UserPage() {
       num: 10,
       expTime: null,
       flowResetTime: 0,
-      speedId: null
+      speedId: null,
+      connLimit: 0
     });
     onTunnelModalOpen();
     loadUserTunnels(user.id);
@@ -361,7 +363,8 @@ export default function UserPage() {
         num: tunnelForm.num,
         expTime: tunnelForm.expTime.getTime(),
         flowResetTime: tunnelForm.flowResetTime,
-        speedId: tunnelForm.speedId
+        speedId: tunnelForm.speedId,
+        connLimit: tunnelForm.connLimit
       });
 
       if (response.code === 0) {
@@ -372,7 +375,8 @@ export default function UserPage() {
           num: 10,
           expTime: null,
           flowResetTime: 0,
-          speedId: null
+          speedId: null,
+          connLimit: 0
         });
         loadUserTunnels(currentUser.id);
       } else {
@@ -405,6 +409,7 @@ export default function UserPage() {
         expTime: editTunnelForm.expTime,
         flowResetTime: editTunnelForm.flowResetTime,
         speedId: editTunnelForm.speedId,
+        connLimit: editTunnelForm.connLimit || 0,
         status: editTunnelForm.status
       });
 
@@ -937,6 +942,19 @@ export default function UserPage() {
                       max="99999"
                     />
                     
+                    <Input
+                      label="连接数上限"
+                      type="number"
+                      value={(tunnelForm.connLimit || 0).toString()}
+                      onChange={(e) => {
+                        const value = Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 99999);
+                        setTunnelForm(prev => ({ ...prev, connLimit: value }));
+                      }}
+                      description="每条转发同时最多多少个连接，TCP 和 UDP 分开算，0 为不限"
+                      min="0"
+                      max="99999"
+                    />
+                    
                     <Select
                       label="流量重置日期"
                       selectedKeys={[tunnelForm.flowResetTime.toString()]}
@@ -1135,6 +1153,19 @@ export default function UserPage() {
                       setEditTunnelForm(prev => prev ? { ...prev, num: value } : null);
                     }}
                     min="1"
+                    max="99999"
+                  />
+                  
+                  <Input
+                    label="连接数上限"
+                    type="number"
+                    value={(editTunnelForm.connLimit || 0).toString()}
+                    onChange={(e) => {
+                      const value = Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 99999);
+                      setEditTunnelForm(prev => prev ? { ...prev, connLimit: value } : null);
+                    }}
+                    description="每条转发同时最多多少个连接，TCP 和 UDP 分开算，0 为不限"
+                    min="0"
                     max="99999"
                   />
                   

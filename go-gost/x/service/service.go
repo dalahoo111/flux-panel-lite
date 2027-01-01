@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -305,6 +306,10 @@ func (s *defaultService) Serve() error {
 	}
 }
 
+func (s *defaultService) Handler() handler.Handler {
+	return s.handler
+}
+
 func (s *defaultService) Status() *Status {
 	return s.status
 }
@@ -367,12 +372,18 @@ func (s *defaultService) observeStats(ctx context.Context) {
 
 	var events []observer.Event
 
+	traffic, _ := s.status.Stats().(*xstats.Stats)
+	reporter := trafficReporter{name: s.name, id: xid.New().String()}
+
 	ticker := time.NewTicker(d)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ticker.C:
+			if traffic != nil {
+				reporter.step(ctx, traffic)
+			}
 
 			// First, try to send any pending events
 			if len(events) > 0 {
@@ -403,22 +414,6 @@ func (s *defaultService) observeStats(ctx context.Context) {
 						TotalErrs:    st.Get(stats.KindTotalErrs),
 					},
 				}
-				if outputBytes > 0 || inputBytes > 0 {
-					reportItems := TrafficReportItem{
-						N: s.name,
-						U: int64(outputBytes),
-						D: int64(inputBytes),
-					}
-					success, err := sendTrafficReport(ctx, reportItems)
-					if err != nil {
-						fmt.Printf("发送流量报告失败: %v", err)
-					} else if success {
-						if xstats, ok := st.(*xstats.Stats); ok {
-							xstats.ResetTraffic(st.Get(stats.KindInputBytes)-inputBytes, st.Get(stats.KindOutputBytes)-outputBytes)
-						}
-					}
-				}
-
 				if err := s.options.observer.Observe(ctx, evs); err != nil {
 					fmt.Printf("发送观察器事件失败: %v", err)
 					events = evs
@@ -426,6 +421,9 @@ func (s *defaultService) observeStats(ctx context.Context) {
 			}
 
 		case <-ctx.Done():
+			if traffic != nil {
+				reporter.drain(traffic)
+			}
 			return
 		}
 	}
@@ -530,6 +528,8 @@ func detectTLS(data []byte) bool {
 	return false
 }
 
+// detectSOCKS matches a client's opening SOCKS bytes. The whole packet has to parse, not just
+// its first byte: ciphertext (Shadowsocks, VMess) starts with 0x05 once in 256 connections.
 func detectSOCKS(data []byte) bool {
 	if len(data) == 0 {
 		return false
@@ -537,27 +537,40 @@ func detectSOCKS(data []byte) bool {
 
 	switch data[0] {
 	case 0x04:
-		if len(data) < 7 {
+		// VER CMD PORT(2) IP(4) USERID NUL, then HOST NUL for 4a (IP 0.0.0.x)
+		if len(data) < 9 || (data[1] != 0x01 && data[1] != 0x02) {
 			return false
 		}
-		cmd := data[1]
-		if cmd != 0x01 && cmd != 0x02 {
-			return false
+		want := 1
+		if data[4] == 0 && data[5] == 0 && data[6] == 0 && data[7] != 0 {
+			want = 2
 		}
-		return true
-	case 0x05:
-		if len(data) < 2 {
-			return false
-		}
-		nMethods := int(data[1])
-		if len(data) < 2+nMethods {
-			return false
-		}
-		for _, method := range data[2 : 2+nMethods] {
-			if method == 0x00 || method == 0x02 {
-				return true
+		for _, c := range data[8:] {
+			if c != 0 && (c < 0x20 || c > 0x7e) {
+				return false
 			}
 		}
+		return data[len(data)-1] == 0 && bytes.Count(data[8:], []byte{0}) == want
+	case 0x05:
+		// VER NMETHODS METHODS; some clients (Xray) append the RFC 1929 login and/or the request.
+		// 13 keeps a bare greeting shorter than the 16-byte salt some SS clients send on its own.
+		if len(data) < 3 || data[1] == 0 || data[1] > 13 || len(data) < 2+int(data[1]) {
+			return false
+		}
+		methods, rest := data[2:2+int(data[1])], data[2+int(data[1]):]
+		if bytes.IndexByte(methods, 0x00) < 0 && bytes.IndexByte(methods, 0x02) < 0 {
+			return false
+		}
+		if len(rest) > 2 && rest[0] == 0x01 { // VER ULEN UNAME PLEN PASSWD
+			p := 2 + int(rest[1])
+			if len(rest) <= p || len(rest) < p+1+int(rest[p]) {
+				return false
+			}
+			rest = rest[p+1+int(rest[p]):]
+		}
+		return len(rest) == 0 ||
+			len(rest) > 4 && rest[0] == 0x05 && rest[1] >= 0x01 && rest[1] <= 0x03 && rest[2] == 0x00 &&
+				(rest[3] == 0x01 || rest[3] == 0x03 || rest[3] == 0x04)
 	}
 	return false
 }
