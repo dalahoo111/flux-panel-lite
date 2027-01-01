@@ -68,7 +68,7 @@ python3 tools/migrate.py to-sqlite gost-mysql data/flux.db      # 搬数据，�
 FLUX_DB=data/flux.db ./flux-linux-amd64                        # 启动，用原来的地址和端口
 ```
 
-节点会自己重连，上游的节点程序也能用，但流量去重、重启后保持暂停、连接数上限、到期断开已有连接（上游要另装 tcpkill）这些，要换成本项目的节点程序才有。在节点上运行 `bash install.sh` 就能换，配置不变。
+节点会自己重连，上游的节点程序也能用，但流量去重、重启后保持暂停、连接数上限、到期断开已有连接（上游要另装 tcpkill）这些，要换成本项目的节点程序才有；上游节点重连后也不会立刻核对，最多要等 10 分钟。在节点上运行 `bash install.sh` 就能换，配置不变。
 
 要退回，停掉本面板，用 `tools/migrate.py to-mysql` 把数据搬回去，再启动上游。登录过的账号密码已经换成新格式，上游不认，要重置。
 
