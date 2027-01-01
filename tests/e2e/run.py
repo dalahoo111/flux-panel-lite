@@ -55,8 +55,8 @@ def post(path, data, tok=None):
 
 def start_backend():
     global BE
-    sh("docker run -d --init --name e2e-backend --network %s --memory 256m -v %s:/data -v %s:/flux:ro -e FLUX_DB=/data/flux.db -e FLUX_NOTICE_FILE=/data/notice.json "
-       "-e JWT_SECRET=%s -e TZ=Asia/Shanghai flux-e2e-node /flux" % (NET, DATA, PANEL, JWT))
+    sh("docker run -d --init --name e2e-backend --user %d:%d --network %s --memory 256m -v %s:/data -v %s:/flux:ro -e FLUX_DB=/data/flux.db -e FLUX_NOTICE_FILE=/data/notice.json "
+       "-e JWT_SECRET=%s -e TZ=Asia/Shanghai flux-e2e-node /flux" % (os.getuid(), os.getgid(), NET, DATA, PANEL, JWT))
     BE = "http://%s:6365" % ip("e2e-backend")
     def up():
         try: return urllib.request.urlopen(BE + "/flow/test", timeout=2).read() == b"test"
