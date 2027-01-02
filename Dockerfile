@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund --loglevel=error
 COPY vite-frontend .
 RUN npm run build
 
-FROM golang:1.23.4 AS build
+FROM golang:1.27.5 AS build
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download

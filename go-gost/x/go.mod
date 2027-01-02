@@ -2,11 +2,7 @@ module github.com/go-gost/x
 
 go 1.22.0
 
-toolchain go1.23.4
-
-require (
-	github.com/shirou/gopsutil/v3 v3.24.5
-)
+require github.com/shirou/gopsutil/v3 v3.24.5
 
 require (
 	github.com/alecthomas/units v0.0.0-20211218093645-b94a6e3cc137

@@ -3,7 +3,7 @@
 #   安装：bash install.sh -a <面板地址:端口> -s <节点密钥>     面板「节点 → 安装」里有现成的命令
 #   升级：bash install.sh                                    保留配置和转发，新程序起不来会自动换回；上游 flux-panel 的节点也可以这样换过来
 #   卸载：bash install.sh --uninstall
-# 环境变量：VERSION=v2.0.1 装指定版本；GH_PROXY=https://代理/ 下载 GitHub 慢时加在网址前面
+# 环境变量：VERSION=v2.0.2 装指定版本；GH_PROXY=https://代理/ 下载 GitHub 慢时加在网址前面
 set -euo pipefail
 REPO=https://github.com/dalahoo111/flux-panel-lite
 DIR=/etc/gost; UNIT=/etc/systemd/system/gost.service

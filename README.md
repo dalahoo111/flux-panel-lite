@@ -98,10 +98,10 @@ FLUX_DB=data/flux.db ./flux-linux-amd64                        # 启动，用原
 ```bash
 run() { docker run --rm -v "$PWD":/src -v ~/.cache/flux-build/mod:/go/pkg/mod -v ~/.cache/flux-build/go:/root/.cache/go-build "$@"; }
 run -w /src/vite-frontend node:20.19.0 ./build.sh      # 前端 → backend/web
-run -w /src/backend golang:1.23.4 go test -race ./...
-run -w /src/backend -e CGO_ENABLED=0 golang:1.23.4 go build -buildvcs=false -trimpath -ldflags '-s -w' -o ../bin/flux-linux-amd64 .
-run -w /src/go-gost golang:1.23.4 ./test.sh
-run -w /src/go-gost golang:1.23.4 ./build.sh           # 节点程序 → bin/gost-linux-amd64
+run -w /src/backend golang:1.27.5 go test -race ./...
+run -w /src/backend -e CGO_ENABLED=0 golang:1.27.5 go build -buildvcs=false -trimpath -ldflags '-s -w' -o ../bin/flux-linux-amd64 .
+run -w /src/go-gost golang:1.27.5 ./test.sh
+run -w /src/go-gost golang:1.27.5 ./build.sh           # 节点程序 → bin/gost-linux-amd64
 python3 tests/e2e/run.py bin/flux-linux-amd64 bin/gost-linux-amd64
 ```
 
